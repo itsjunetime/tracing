@@ -649,7 +649,6 @@ mod test {
     }
 
     #[test]
-
     fn parse_level_directives() {
         let dirs = parse_directives(
             "crate1::mod1=error,crate1::mod2=warn,crate1::mod2::mod3=info,\
