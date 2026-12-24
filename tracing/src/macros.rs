@@ -945,6 +945,21 @@ macro_rules! event {
 #[macro_export]
 #[doc(hidden)]
 macro_rules! __log_then_event {
+    ($lvl:expr, $vs:ident, $meta:ident, $event:expr, $({ message = $msg:expr })?) => {
+        let $meta = __CALLSITE.metadata();
+
+        $crate::if_log_cfg! ({
+            if let $crate::__macro_support::Option::Some((logger, log_meta)) = logger_and_meta {
+                $crate::__macro_support::__tracing_log($meta, logger, log_meta, &$crate::valueset_all!($meta.fields(), $({ message = $msg })?));
+            }
+        } else {})
+
+        if $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE) {
+            match $crate::valueset_all!($meta.fields(), $({ message = $msg })?) {
+                $vs => $event
+            }
+        }
+    };
     ($lvl:expr, $vs:ident, $meta:ident, $event:expr, $($fields:tt)*) => {
         let should_event = $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE);
         let $meta = __CALLSITE.metadata();
@@ -977,6 +992,21 @@ macro_rules! __log_then_event {
 #[macro_export]
 #[doc(hidden)]
 macro_rules! __event_then_log {
+    ($lvl:expr, $vs:ident, $meta:ident, $event:expr, $({ message = $msg:expr })?) => {
+        let $meta = __CALLSITE.metadata();
+
+        if $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE) {
+            match $crate::valueset_all!($meta.fields(), $({ message = $msg })?) {
+                $vs => $event
+            }
+        }
+
+        $crate::if_log_cfg! ({
+            if let $crate::__macro_support::Option::Some((logger, log_meta)) = logger_and_meta {
+                $crate::__macro_support::__tracing_log($meta, logger, log_meta, &$crate::valueset_all!($meta.fields(), $({ message = $msg })?));
+            }
+        } else {})
+    };
     ($lvl:expr, $vs:ident, $meta:ident, $event:expr, $($fields:tt)*) => {
         let should_event = $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE);
         let $meta = __CALLSITE.metadata();
