@@ -949,6 +949,37 @@ impl FieldSet {
         }
     }
 
+    #[doc(hidden)]
+    pub fn value_set_all_some<'v>(&'v self, values: &'v [&'v (dyn Value + 'v)]) -> ValueSet<'v> {
+        // SAFETY:
+        // 1. [std docs] guarantee that transmuting &T to Option<&T> is always sound, and that
+        //    `Option<&T>` has the same layout as `&T`.
+        // 2. [layout.slice] guarantees that the layout of a slice is the same as the layout of an array
+        // 3. [layout.array] guarantees that the alignment of [T; N] is the same as the alignment of
+        //    T.
+        // 4. [layout.array] guarantees that the size of [T; N] is size_of::<T> * N.
+        // 5. Because of the commutative property and steps 1 - 3, the alignment of
+        //    [Option<&T>; N] is the same as the alignment of [T; N]
+        // 6. Because of the commutative property and steps 1 - 4, the size of [Option<&T>; N] is
+        //    the same as the size of [T; N]
+        // 7. [second std docs] say that pointer-to-reference conversions are sound if the pointer
+        //    is properly aligned, non-null, 'dereferenceable', points to a valid value, and
+        //    conforms to aliasing rules
+        // 8. Because the pointer comes from a reference, it is non-null
+        // 9. Because the pointer comes from a reference, it is dereferenceable
+        // 10. Because of step 1, the pointer points to a valid value
+        // 11. Because we are not mutating the memory inside the reference, we conform to rust's
+        //     aliasing rules.
+        // 12. Because of steps 5-11, this pointer-to-pointer-dereference-to-pointer cast is sound.
+        //
+        // [std docs]: https://doc.rust-lang.org/stable/std/option/index.html#representation
+        // [second std docs]: https://doc.rust-lang.org/stable/std/ptr/index.html#pointer-to-reference-conversion
+        let values: &'v [Option<&'v (dyn Value + 'v)>] = unsafe {
+            &*(&raw const *values as *const [Option<&'v (dyn Value + 'v)>])
+        };
+        self.value_set_all(values)
+    }
+
     pub(crate) const fn fake_field(&self) -> Field {
         Field {
             i: usize::MAX,
