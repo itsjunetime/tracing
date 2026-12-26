@@ -930,18 +930,26 @@ macro_rules! event {
 #[doc(hidden)]
 macro_rules! __log_then_event {
     ($lvl:expr, $vs:ident, $event:expr, $($fields:tt)*) => {
-        let l_and_m = $crate::__macro_support::logger_for_tracing_log($lvl, &META);
-        if $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE) {
-            (|$vs: $crate::field::ValueSet| {
-                $crate::__tracing_log!(l_and_m, &$vs);
-                $event;
-            })($crate::valueset_all!(META.fields(), $($fields)*));
+        $crate::if_log_cfg! {{
+            let l_and_m = $crate::__macro_support::logger_for_tracing_log($lvl, &META);
+            if $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE) {
+                (|$vs: $crate::field::ValueSet| {
+                    $crate::__tracing_log!(l_and_m, &$vs);
+                    $event;
+                })($crate::valueset_all!(META.fields(), $($fields)*));
+            } else {
+                $crate::__tracing_log!(
+                    l_and_m,
+                    &$crate::valueset_all!(META.fields(), $($fields)*)
+                );
+            }
         } else {
-            $crate::__tracing_log!(
-                l_and_m,
-                &$crate::valueset_all!(META.fields(), $($fields)*)
-            );
-        }
+            if $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE) {
+                match $crate::valueset_all!(META.fields(), $($fields)*) {
+                    $vs => $event,
+                }
+            }
+        }}
     }
 }
 
@@ -949,19 +957,26 @@ macro_rules! __log_then_event {
 #[doc(hidden)]
 macro_rules! __event_then_log {
     ($lvl:expr, $vs:ident, $event:expr, $($fields:tt)*) => {
-        let l_and_m = $crate::__macro_support::logger_for_tracing_log($lvl, &META);
-        if $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE) {
-            (|$vs: $crate::field::ValueSet| {
-                // event with contextual parent
-                $event;
-                $crate::__tracing_log!(l_and_m, &$vs);
-            })($crate::valueset_all!(META.fields(), $($fields)*));
+        $crate::if_log_cfg! {{
+            let l_and_m = $crate::__macro_support::logger_for_tracing_log($lvl, &META);
+            if $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE) {
+                (|$vs: $crate::field::ValueSet| {
+                    $event;
+                    $crate::__tracing_log!(l_and_m, &$vs);
+                })($crate::valueset_all!(META.fields(), $($fields)*));
+            } else {
+                $crate::__tracing_log!(
+                    l_and_m,
+                    &$crate::valueset_all!(META.fields(), $($fields)*)
+                );
+            }
         } else {
-            $crate::__tracing_log!(
-                l_and_m,
-                &$crate::valueset_all!(META.fields(), $($fields)*)
-            );
-        }
+            if $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE) {
+                match $crate::valueset_all!(META.fields(), $($fields)*) {
+                    $vs => $event,
+                }
+            }
+        }}
     }
 }
 
@@ -3153,20 +3168,14 @@ macro_rules! __tracing_stringify {
     }};
 }
 
-#[cfg(not(feature = "log"))]
-#[doc(hidden)]
-#[macro_export]
-macro_rules! __tracing_log {
-    ($level:expr, $value_set:expr) => {};
-}
-
-#[cfg(feature = "log")]
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __tracing_log {
     ($l_and_m:ident, $value_set:expr) => {
-        if let ::core::option::Option::Some((logger, log_meta)) = $l_and_m {
-            $crate::__macro_support::__tracing_log(&META, logger, log_meta, $value_set)
+        $crate::if_log_cfg! {
+            if let ::core::option::Option::Some((logger, log_meta)) = $l_and_m {
+                $crate::__macro_support::__tracing_log(&META, logger, log_meta, $value_set)
+            }
         }
     };
 }
@@ -3174,17 +3183,33 @@ macro_rules! __tracing_log {
 #[cfg(not(feature = "log"))]
 #[doc(hidden)]
 #[macro_export]
-macro_rules! if_log_enabled {
-    ($lvl:expr, $if_log:block) => {};
+macro_rules! if_log_cfg {
+    ($if_log:block else $else:block) => {
+        $else
+    };
+    ($if_log:stmt) => {};
 }
 
 #[cfg(feature = "log")]
 #[doc(hidden)]
 #[macro_export]
+macro_rules! if_log_cfg {
+    ($if_log:block else $else:block) => {
+        $if_log
+    };
+    ($if_log:stmt) => {
+        $if_log
+    };
+}
+
+#[doc(hidden)]
+#[macro_export]
 macro_rules! if_log_enabled {
     ($lvl:expr, $if_log:block) => {
-        if $crate::__macro_support::is_log_enabled($lvl) {
-            $if_log
+        $crate::if_log_cfg! {
+            if $crate::__macro_support::is_log_enabled($lvl) {
+                $if_log
+            }
         }
     };
 }
