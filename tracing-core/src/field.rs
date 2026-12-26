@@ -974,9 +974,8 @@ impl FieldSet {
         //
         // [std docs]: https://doc.rust-lang.org/stable/std/option/index.html#representation
         // [second std docs]: https://doc.rust-lang.org/stable/std/ptr/index.html#pointer-to-reference-conversion
-        let values: &'v [Option<&'v (dyn Value + 'v)>] = unsafe {
-            &*(&raw const *values as *const [Option<&'v (dyn Value + 'v)>])
-        };
+        let values: &'v [Option<&'v (dyn Value + 'v)>] =
+            unsafe { &*(&raw const *values as *const [Option<&'v (dyn Value + 'v)>]) };
         self.value_set_all(values)
     }
 
