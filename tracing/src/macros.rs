@@ -930,14 +930,15 @@ macro_rules! event {
 #[doc(hidden)]
 macro_rules! __log_then_event {
     ($lvl:expr, $vs:ident, $event:expr, $($fields:tt)*) => {
+        let l_and_m = $crate::__macro_support::logger_for_tracing_log($lvl, &META);
         if $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE) {
             (|$vs: $crate::field::ValueSet| {
-                $crate::__tracing_log!($lvl, &$vs);
+                $crate::__tracing_log!(l_and_m, &$vs);
                 $event;
             })($crate::valueset_all!(META.fields(), $($fields)*));
         } else {
             $crate::__tracing_log!(
-                $lvl,
+                l_and_m,
                 &$crate::valueset_all!(META.fields(), $($fields)*)
             );
         }
@@ -948,15 +949,16 @@ macro_rules! __log_then_event {
 #[doc(hidden)]
 macro_rules! __event_then_log {
     ($lvl:expr, $vs:ident, $event:expr, $($fields:tt)*) => {
+        let l_and_m = $crate::__macro_support::logger_for_tracing_log($lvl, &META);
         if $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE) {
             (|$vs: $crate::field::ValueSet| {
                 // event with contextual parent
                 $event;
-                $crate::__tracing_log!($lvl, &$vs);
+                $crate::__tracing_log!(l_and_m, &$vs);
             })($crate::valueset_all!(META.fields(), $($fields)*));
         } else {
             $crate::__tracing_log!(
-                $lvl,
+                l_and_m,
                 &$crate::valueset_all!(META.fields(), $($fields)*)
             );
         }
@@ -3162,10 +3164,8 @@ macro_rules! __tracing_log {
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __tracing_log {
-    ($level:expr, $value_set:expr) => {
-        if let ::core::option::Option::Some((logger, log_meta)) =
-            $crate::__macro_support::logger_for_tracing_log($level, &META)
-        {
+    ($l_and_m:ident, $value_set:expr) => {
+        if let ::core::option::Option::Some((logger, log_meta)) = $l_and_m {
             $crate::__macro_support::__tracing_log(&META, logger, log_meta, $value_set)
         }
     };
