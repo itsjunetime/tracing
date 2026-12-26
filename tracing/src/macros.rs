@@ -611,15 +611,16 @@ macro_rules! event {
             fields: $($fields)*
         };
 
+        let l_and_m = $crate::__macro_support::logger_for_tracing_log($lvl, &META);
         if $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE) {
             (|value_set: $crate::field::ValueSet| {
-                $crate::__tracing_log!($lvl, &value_set);
+                $crate::__tracing_log!(l_and_m, &value_set);
                 // event with explicit parent
                 $crate::Event::child_of($parent, &META, &value_set);
             })($crate::valueset_all!(META.fields(), $($fields)*));
         } else {
             $crate::__tracing_log!(
-                $lvl,
+                l_and_m,
                 &$crate::valueset_all!(META.fields(), $($fields)*)
             );
         }
@@ -649,16 +650,18 @@ macro_rules! event {
             level: $lvl,
             fields: $($fields)*
         };
+
+        let l_and_m = $crate::__macro_support::logger_for_tracing_log($lvl, &META);
         if $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE) {
             (|value_set: $crate::field::ValueSet| {
                 // event with contextual parent
                 $crate::Event::dispatch(&META, &value_set);
 
-                $crate::__tracing_log!($lvl, &value_set);
+                $crate::__tracing_log!(l_and_m, &value_set);
             })($crate::valueset_all!(META.fields(), $($fields)*));
         } else {
             $crate::__tracing_log!(
-                $lvl,
+                l_and_m,
                 &$crate::valueset_all!(META.fields(), $($fields)*)
             );
         }
@@ -693,9 +696,10 @@ macro_rules! event {
             fields: $($fields)*
         };
 
+        let l_and_m = $crate::__macro_support::logger_for_tracing_log($lvl, &META);
         if $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE) {
             (|value_set: $crate::field::ValueSet| {
-                $crate::__tracing_log!($lvl, &value_set);
+                $crate::__tracing_log!(l_and_m, &value_set);
                 // event with explicit parent
                 $crate::Event::child_of(
                     $parent,
@@ -705,7 +709,7 @@ macro_rules! event {
             })($crate::valueset_all!(META.fields(), $($fields)*));
         } else {
             $crate::__tracing_log!(
-                $lvl,
+                l_and_m,
                 &$crate::valueset_all!(META.fields(), $($fields)*)
             );
         }
@@ -735,16 +739,17 @@ macro_rules! event {
             fields: $($fields)*
         };
 
+        let l_and_m = $crate::__macro_support::logger_for_tracing_log($lvl, &META);
         if $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE) {
             (|value_set: $crate::field::ValueSet| {
-                $crate::__tracing_log!($lvl, &value_set);
+                $crate::__tracing_log!(l_and_m, &value_set);
 
                 // event with explicit parent
                 $crate::Event::child_of($parent, &META, &value_set);
             })($crate::valueset_all!(META.fields(), $($fields)*));
         } else {
             $crate::__tracing_log!(
-                $lvl,
+                l_and_m,
                 &$crate::valueset_all!(META.fields(), $($fields)*)
             );
         }
@@ -773,16 +778,18 @@ macro_rules! event {
             level: $lvl,
             fields: $($fields)*
         };
+
+        let l_and_m = $crate::__macro_support::logger_for_tracing_log($lvl, &META);
         if $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE) {
             (|value_set: $crate::field::ValueSet| {
                 // event with contextual parent
                 $crate::Event::dispatch(&META, &value_set);
 
-                $crate::__tracing_log!($lvl, &value_set);
+                $crate::__tracing_log!(l_and_m, &value_set);
             })($crate::valueset_all!(META.fields(), $($fields)*));
         } else {
             $crate::__tracing_log!(
-                $lvl,
+                l_and_m,
                 &$crate::valueset_all!(META.fields(), $($fields)*)
             );
         }
@@ -815,16 +822,18 @@ macro_rules! event {
             level: $lvl,
             fields: $($fields)*
         };
+
+        let l_and_m = $crate::__macro_support::logger_for_tracing_log($lvl, &META);
         if $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE) {
             (|value_set: $crate::field::ValueSet| {
                 // event with contextual parent
                 $crate::Event::dispatch(&META, &value_set);
 
-                $crate::__tracing_log!($lvl, &value_set);
+                $crate::__tracing_log!(l_and_m, &value_set);
             })($crate::valueset_all!(META.fields(), $($fields)*));
         } else {
             $crate::__tracing_log!(
-                $lvl,
+                l_and_m,
                 &$crate::valueset_all!(META.fields(), $($fields)*)
             );
         }
@@ -3160,10 +3169,8 @@ macro_rules! __tracing_log {
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __tracing_log {
-    ($level:expr, $value_set:expr) => {
-        if let ::core::option::Option::Some((logger, log_meta)) =
-            $crate::__macro_support::logger_for_tracing_log($level, &META)
-        {
+    ($l_and_m:ident, $value_set:expr) => {
+        if let ::core::option::Option::Some((logger, log_meta)) = $l_and_m {
             $crate::__macro_support::__tracing_log(&META, logger, log_meta, $value_set)
         }
     };
