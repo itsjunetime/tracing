@@ -896,18 +896,17 @@ macro_rules! __log_then_child_of {
     ($lvl:expr, $parent:expr, $($fields:tt)*) => {
         $crate::if_log_cfg! {{
             let l_and_m = $crate::__macro_support::logger_for_tracing_log($lvl, &META);
-            if $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE) {
-                (|value_set: $crate::field::ValueSet| {
-                    $crate::__tracing_log!(l_and_m, &value_set);
+            let enabled = $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE);
+            if enabled || l_and_m.is_some() {
+                match $crate::valueset_all!(META.fields(), $($fields)*) {
+                    value_set => {
+                        $crate::__tracing_log!(l_and_m, &value_set);
 
-                    $crate::Event::child_of($parent, &META, &value_set);
-
-                })($crate::valueset_all!(META.fields(), $($fields)*));
-            } else {
-                $crate::__tracing_log!(
-                    l_and_m,
-                    &$crate::valueset_all!(META.fields(), $($fields)*)
-                );
+                        if enabled {
+                            $crate::Event::child_of($parent, &META, &value_set);
+                        }
+                    }
+                }
             }
         } else {
             if $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE) {
@@ -923,16 +922,17 @@ macro_rules! __dispatch_then_log {
     ($lvl:expr, $($fields:tt)*) => {
         $crate::if_log_cfg! {{
             let l_and_m = $crate::__macro_support::logger_for_tracing_log($lvl, &META);
-            if $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE) {
-                (|value_set: $crate::field::ValueSet| {
-                    $crate::Event::dispatch(&META, &value_set);
-                    $crate::__tracing_log!(l_and_m, &value_set);
-                })($crate::valueset_all!(META.fields(), $($fields)*));
-            } else {
-                $crate::__tracing_log!(
-                    l_and_m,
-                    &$crate::valueset_all!(META.fields(), $($fields)*)
-                );
+            let enabled = $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE);
+            if enabled || l_and_m.is_some() {
+                match $crate::valueset_all!(META.fields(), $($fields)*) {
+                    value_set => {
+                        if enabled {
+                            $crate::Event::dispatch(&META, &value_set);
+                        }
+
+                        $crate::__tracing_log!(l_and_m, &value_set);
+                    }
+                }
             }
         } else {
             if $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE) {
