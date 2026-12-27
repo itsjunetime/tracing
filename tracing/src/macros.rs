@@ -611,13 +611,7 @@ macro_rules! event {
             fields: $($fields)*
         };
 
-        $crate::__log_then_event!(
-            $lvl,
-            value_set,
-            // event with explicit parent
-            $crate::Event::child_of($parent, &META, &value_set),
-            $($fields)*
-        );
+        $crate::__log_then_child_of!($lvl, $parent, $($fields)*);
     });
     (name: $name:expr, target: $target:expr, parent: $parent:expr, $lvl:expr, { $($fields:tt)* }, $($arg:tt)+ ) => (
         $crate::event!(
@@ -645,13 +639,7 @@ macro_rules! event {
             fields: $($fields)*
         };
 
-        $crate::__event_then_log!(
-            $lvl,
-            value_set,
-            // event with contextual parent
-            $crate::Event::dispatch(&META, &value_set),
-            $($fields)*
-        );
+        $crate::__dispatch_then_log!($lvl, $($fields)*);
     });
     (name: $name:expr, target: $target:expr, $lvl:expr, { $($fields:tt)* }, $($arg:tt)+ ) => (
         $crate::event!(
@@ -683,13 +671,7 @@ macro_rules! event {
             fields: $($fields)*
         };
 
-        $crate::__log_then_event!(
-            $lvl,
-            value_set,
-            // event with explicit parent
-            $crate::Event::child_of($parent, &META, &value_set),
-            $($fields)*
-        );
+        $crate::__log_then_child_of!($lvl, $parent, $($fields)*);
     });
     (target: $target:expr, parent: $parent:expr, $lvl:expr, { $($fields:tt)* }, $($arg:tt)+ ) => (
         $crate::event!(
@@ -716,13 +698,7 @@ macro_rules! event {
             fields: $($fields)*
         };
 
-        $crate::__log_then_event!(
-            $lvl,
-            value_set,
-            // event with explicit parent
-            $crate::Event::child_of($parent, &META, &value_set),
-            $($fields)*
-        );
+        $crate::__log_then_child_of!($lvl, $parent, $($fields)*);
     });
     (name: $name:expr, parent: $parent:expr, $lvl:expr, { $($fields:tt)* }, $($arg:tt)+ ) => (
         $crate::event!(
@@ -749,13 +725,7 @@ macro_rules! event {
             fields: $($fields)*
         };
 
-        $crate::__event_then_log!(
-            $lvl,
-            value_set,
-            // event with contextual parent
-            $crate::Event::dispatch(&META, &value_set),
-            $($fields)*
-        );
+        $crate::__dispatch_then_log!($lvl, $($fields)*);
     });
     (name: $name:expr, $lvl:expr, { $($fields:tt)* }, $($arg:tt)+ ) => (
         $crate::event!(
@@ -786,13 +756,7 @@ macro_rules! event {
             fields: $($fields)*
         };
 
-        $crate::__event_then_log!(
-            $lvl,
-            value_set,
-            // event with contextual parent
-            $crate::Event::dispatch(&META, &value_set),
-            $($fields)*
-        );
+        $crate::__dispatch_then_log!($lvl, $($fields)*);
     });
     (target: $target:expr, $lvl:expr, { $($fields:tt)* }, $($arg:tt)+ ) => (
         $crate::event!(
@@ -928,14 +892,16 @@ macro_rules! event {
 
 #[macro_export]
 #[doc(hidden)]
-macro_rules! __log_then_event {
-    ($lvl:expr, $vs:ident, $event:expr, $($fields:tt)*) => {
+macro_rules! __log_then_child_of {
+    ($lvl:expr, $parent:expr, $($fields:tt)*) => {
         $crate::if_log_cfg! {{
             let l_and_m = $crate::__macro_support::logger_for_tracing_log($lvl, &META);
             if $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE) {
-                (|$vs: $crate::field::ValueSet| {
-                    $crate::__tracing_log!(l_and_m, &$vs);
-                    $event;
+                (|value_set: $crate::field::ValueSet| {
+                    $crate::__tracing_log!(l_and_m, &value_set);
+
+                    $crate::Event::child_of($parent, &META, &value_set);
+
                 })($crate::valueset_all!(META.fields(), $($fields)*));
             } else {
                 $crate::__tracing_log!(
@@ -945,9 +911,7 @@ macro_rules! __log_then_event {
             }
         } else {
             if $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE) {
-                match $crate::valueset_all!(META.fields(), $($fields)*) {
-                    $vs => $event,
-                }
+                $crate::Event::child_of($parent, &META, &$crate::valueset_all!(META.fields(), $($fields)*));
             }
         }}
     }
@@ -955,14 +919,14 @@ macro_rules! __log_then_event {
 
 #[macro_export]
 #[doc(hidden)]
-macro_rules! __event_then_log {
-    ($lvl:expr, $vs:ident, $event:expr, $($fields:tt)*) => {
+macro_rules! __dispatch_then_log {
+    ($lvl:expr, $($fields:tt)*) => {
         $crate::if_log_cfg! {{
             let l_and_m = $crate::__macro_support::logger_for_tracing_log($lvl, &META);
             if $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE) {
-                (|$vs: $crate::field::ValueSet| {
-                    $event;
-                    $crate::__tracing_log!(l_and_m, &$vs);
+                (|value_set: $crate::field::ValueSet| {
+                    $crate::Event::dispatch(&META, &value_set);
+                    $crate::__tracing_log!(l_and_m, &value_set);
                 })($crate::valueset_all!(META.fields(), $($fields)*));
             } else {
                 $crate::__tracing_log!(
@@ -972,9 +936,7 @@ macro_rules! __event_then_log {
             }
         } else {
             if $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE) {
-                match $crate::valueset_all!(META.fields(), $($fields)*) {
-                    $vs => $event,
-                }
+                $crate::Event::dispatch(&META, &$crate::valueset_all!(META.fields(), $($fields)*));
             }
         }}
     }
