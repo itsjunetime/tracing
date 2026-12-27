@@ -3172,10 +3172,8 @@ macro_rules! __tracing_stringify {
 #[macro_export]
 macro_rules! __tracing_log {
     ($l_and_m:ident, $value_set:expr) => {
-        $crate::if_log_cfg! {
-            if let ::core::option::Option::Some((logger, log_meta)) = $l_and_m {
-                $crate::__macro_support::__tracing_log(&META, logger, log_meta, $value_set)
-            }
+        if let $crate::__macro_support::Option::Some((logger, log_meta)) = $l_and_m {
+            $crate::__macro_support::__tracing_log(&META, logger, log_meta, $value_set)
         }
     };
 }
