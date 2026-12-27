@@ -19,7 +19,34 @@
 #[macro_export]
 macro_rules! span {
     (target: $target:expr, parent: $parent:expr, $lvl:expr, $name:expr) => {
-        $crate::span!(target: $target, parent: $parent, $lvl, $name,)
+        {
+            $crate::callsite2! {
+                name: $name,
+                kind: $crate::metadata::Kind::SPAN,
+                target: $target,
+                level: $lvl,
+                fields:
+            };
+
+            if $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE) {
+                // span with explicit parent
+                $crate::Span::child_of(
+                    $parent,
+                    &META,
+                    &$crate::valueset_all!(META.fields(),),
+                )
+            } else {
+                $crate::if_log_cfg! {{
+                    let span = $crate::__macro_support::__disabled_span(&META);
+                    if $crate::__macro_support::is_log_enabled($lvl) {
+                        span.record_all(&$crate::valueset_all!(META.fields(),));
+                    };
+                    span
+                } else {
+                    $crate::__macro_support::__disabled_span(&META)
+                }}
+            }
+        }
     };
     (target: $target:expr, parent: $parent:expr, $lvl:expr, $name:expr, $($fields:tt)*) => {
         {
@@ -30,20 +57,34 @@ macro_rules! span {
                 level: $lvl,
                 fields: $($fields)*
             };
-            if $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE) {
-                // span with explicit parent
-                $crate::Span::child_of(
-                    $parent,
-                    &META,
-                    &$crate::valueset_all!(META.fields(), $($fields)*),
-                )
-            } else {
-                let span = $crate::__macro_support::__disabled_span(&META);
-                $crate::if_log_enabled! { $lvl, {
-                    span.record_all(&$crate::valueset_all!(META.fields(), $($fields)*));
-                }};
+
+            $crate::if_log_cfg! {{
+                let l_and_i = $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE);
+                let mut span = $crate::__macro_support::__disabled_span(&META);
+
+                if l_and_i || $crate::__macro_support::is_log_enabled($lvl) {
+                    match $crate::valueset_all!(META.fields(), $($fields)*) {
+                        value_set => if l_and_i {
+                            span = $crate::Span::child_of($parent, &META, &value_set);
+                        } else {
+                            span.record_all(&value_set);
+                        }
+                    }
+                }
+
                 span
-            }
+            } else {
+                if $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE) {
+                    // span with explicit parent
+                    $crate::Span::child_of(
+                        $parent,
+                        &META,
+                        &$crate::valueset_all!(META.fields(), $($fields)*),
+                    )
+                } else {
+                    $crate::__macro_support::__disabled_span(&META)
+                }
+            }}
         }
     };
     (target: $target:expr, $lvl:expr, $name:expr, $($fields:tt)*) => {
@@ -55,19 +96,33 @@ macro_rules! span {
                 level: $lvl,
                 fields: $($fields)*
             };
-            if $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE) {
-                // span with contextual parent
-                $crate::Span::new(
-                    &META,
-                    &$crate::valueset_all!(META.fields(), $($fields)*),
-                )
-            } else {
-                let span = $crate::__macro_support::__disabled_span(&META);
-                $crate::if_log_enabled! { $lvl, {
-                    span.record_all(&$crate::valueset_all!(META.fields(), $($fields)*));
-                }};
+
+            $crate::if_log_cfg! {{
+                let l_and_i = $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE);
+                let mut span = $crate::__macro_support::__disabled_span(&META);
+
+                if l_and_i || $crate::__macro_support::is_log_enabled($lvl) {
+                    match $crate::valueset_all!(META.fields(), $($fields)*) {
+                        value_set => if l_and_i {
+                            span = $crate::Span::new(&META, &value_set);
+                        } else {
+                            span.record_all(&value_set);
+                        }
+                    }
+                }
+
                 span
-            }
+            } else {
+                if $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE) {
+                    // span with contextual parent
+                    $crate::Span::new(
+                        &META,
+                        &$crate::valueset_all!(META.fields(), $($fields)*),
+                    )
+                } else {
+                    $crate::__macro_support::__disabled_span(&META)
+                }
+            }}
         }
     };
     (target: $target:expr, parent: $parent:expr, $lvl:expr, $name:expr) => {
@@ -90,16 +145,34 @@ macro_rules! span {
             $name,
         )
     };
-    (target: $target:expr, $lvl:expr, $name:expr, $($fields:tt)*) => {
-        $crate::span!(
-            target: $target,
-            $lvl,
-            $name,
-            $($fields)*
-        )
-    };
     (target: $target:expr, $lvl:expr, $name:expr) => {
-        $crate::span!(target: $target, $lvl, $name,)
+        {
+            $crate::callsite2! {
+                name: $name,
+                kind: $crate::metadata::Kind::SPAN,
+                target: $target,
+                level: $lvl,
+                fields:
+            };
+
+            if $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE) {
+                // span with contextual parent
+                $crate::Span::new(
+                    &META,
+                    &$crate::valueset_all!(META.fields(),),
+                )
+            } else {
+                $crate::if_log_cfg! {{
+                    let span = $crate::__macro_support::__disabled_span(&META);
+                    if $crate::__macro_support::is_log_enabled($lvl) {
+                        span.record_all(&$crate::valueset_all!(META.fields(),));
+                    };
+                    span
+                } else {
+                    $crate::__macro_support::__disabled_span(&META)
+                }}
+            }
+        }
     };
     ($lvl:expr, $name:expr, $($fields:tt)*) => {
         $crate::span!(
