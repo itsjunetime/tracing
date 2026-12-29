@@ -1176,24 +1176,19 @@ macro_rules! span_enabled {
 #[macro_export]
 macro_rules! enabled {
     (kind: $kind:expr, target: $target:expr, $lvl:expr, { $($fields:tt)* } )=> ({
-        if $crate::__macro_support::is_level_enabled($lvl) {
-            $crate::callsite2! {
-                name: $crate::__macro_support::concat!(
-                    "enabled ",
-                    $crate::__macro_support::file!(),
-                    ":",
-                    $crate::__macro_support::line!()
-                ),
-                kind: $kind.hint(),
-                target: $target,
-                level: $lvl,
-                fields: $($fields)*
-            };
-            $crate::__macro_support::__is_enabled(&META, __CALLSITE.interest()) &&
-                $crate::dispatcher::get_default(|current| current.enabled(&META))
-        } else {
-            false
-        }
+        $crate::callsite2! {
+            name: $crate::__macro_support::concat!(
+                "enabled ",
+                $crate::__macro_support::file!(),
+                ":",
+                $crate::__macro_support::line!()
+            ),
+            kind: $kind.hint(),
+            target: $target,
+            level: $lvl,
+            fields: $($fields)*
+        };
+        $crate::__macro_support::level_and_interest_enabled($lvl, &__CALLSITE)
     });
     // Just target and level
     (kind: $kind:expr, target: $target:expr, $lvl:expr ) => (
